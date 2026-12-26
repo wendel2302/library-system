@@ -3,7 +3,7 @@
 
 2.how to borrow a book, ____  sa interface naay nakabutang borrowing then i click nimo,then select a member, select a book,then due date tapos click confirm loan.
 
-3.how to return a book,  ______ adto lang ka sa boeeowing a book then mark as returned.
+3.how to return a book,  ______ adto lang ka sa borrowing a book then mark as returned.
  
  # Library Borrowing System
 
