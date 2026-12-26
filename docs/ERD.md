@@ -7,6 +7,9 @@ GitHub also renders it automatically.
 erDiagram
     MEMBERS ||--o{ BORROW_RECORDS : "borrows (1 to many)"
     BOOKS   ||--o{ BORROW_RECORDS : "is borrowed in (1 to many)"
+    MEMBERS ||--o{ RESERVATIONS : "reserves (1 to many)"
+    BOOKS   ||--o{ RESERVATIONS : "is reserved in (1 to many)"
+    BORROW_RECORDS ||--o{ FINES : "incurs (1 to many)"
 
     BOOKS {
         int id PK
@@ -36,6 +39,24 @@ erDiagram
         date due_date
         datetime returned_at "NULL until returned"
     }
+    RESERVATIONS {
+        int id PK
+        int book_id FK
+        int member_id FK
+        datetime reserved_at
+        varchar status "pending | fulfilled | cancelled"
+        datetime fulfilled_at "NULL until fulfilled"
+        varchar notes "nullable"
+        timestamp created_at
+    }
+    FINES {
+        int id PK
+        int borrow_record_id FK
+        decimal amount
+        varchar reason "nullable"
+        datetime paid_at "NULL until paid"
+        timestamp created_at
+    }
 ```
 
 ## Relationships
@@ -44,8 +65,11 @@ erDiagram
 |--------|-------|------|------|
 | `members` | `borrow_records` | one-to-many | One member has many borrow records. FK `member_id`, `ON DELETE RESTRICT`. |
 | `books` | `borrow_records` | one-to-many | One book appears in many borrow records. FK `book_id`, `ON DELETE RESTRICT`. |
+| `members` | `reservations` | one-to-many | One member can place many book reservations. FK `member_id`, `ON DELETE RESTRICT`. |
+| `books` | `reservations` | one-to-many | One book can be reserved many times. FK `book_id`, `ON DELETE RESTRICT`. |
+| `borrow_records` | `fines` | one-to-many | One borrow record can incur many fines. FK `borrow_record_id`, `ON DELETE CASCADE`. |
 
-`borrow_records` is also the junction table that links the many-to-many relationship between books and members.
+`borrow_records` is also the junction table that links the many-to-many relationship between books and members. `reservations` and `fines` are additional tables in the schema ready for future reservation and overdue-fine features.
 
 ## Business rules enforced by the API
 
