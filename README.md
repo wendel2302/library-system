@@ -2,7 +2,7 @@
 1.how to add books, ______ open nimo sa interface naay nakabutang books then click lang nimo,then naa kay makita na add book, tapos butang lang kag title, author, isbn, category,and so on.
 
 2.how to borrow a book, ____  sa interface naay nakabutang borrowing then i click nimo,then select a member, select a book,then due date tapos click confirm loan.
-
+ 
 3.how to return a book,  ______ adto lang ka sa borrowing a book then mark as returned.
  
  # Library Borrowing System
