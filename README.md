@@ -94,7 +94,7 @@ Import `postman/Library-API.postman_collection.json` into Postman (or Thunder Cl
 
 | Member | Role | Main work |
 |--------|------|-----------|
-| Wendel T. Leopardas (Leader) | Backend | Database setup, Express/Knex API, validation, borrow/book/member routes, error handling |
+| Wendel T. Leopardas | Backend | Database setup, Express/Knex API, validation, borrow/book/member routes, error handling |
 | Neljun Ortiz | Frontend | React pages/components, forms and validation display, API service integration, styling |
 
 _Replace `[Member 2 Name]` and adjust the "Main work" lines to match each member's actual contributions (this should also match the GitHub commit history)._
