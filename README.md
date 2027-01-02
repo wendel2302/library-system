@@ -68,7 +68,7 @@ npm install
 cp .env.example .env        # Windows: copy .env.example .env
 # edit .env if your MySQL user/password is different
 npm run db:init             # creates the database and tables
-npm run db:extra            # creates reservations and fines tables
+npm run db:extra            # creates the fines table
 npm run db:seed             # optional: loads sample books, members and loans
 npm run dev                 # API on http://localhost:5000
 ```

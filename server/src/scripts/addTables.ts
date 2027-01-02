@@ -1,24 +1,6 @@
 ﻿import { db } from '../db';
 
 async function main(): Promise<void> {
-  if (!(await db.schema.hasTable('reservations'))) {
-    await db.schema.createTable('reservations', (t) => {
-      t.increments('id');
-      t.integer('book_id').unsigned().notNullable().references('id').inTable('books').onDelete('RESTRICT');
-      t.integer('member_id').unsigned().notNullable().references('id').inTable('members').onDelete('RESTRICT');
-      t.dateTime('reserved_at').notNullable().defaultTo(db.fn.now());
-      t.string('status', 20).notNullable().defaultTo('pending'); // pending | fulfilled | cancelled
-      t.dateTime('fulfilled_at').nullable();
-      t.string('notes', 255).nullable();
-      t.timestamp('created_at').defaultTo(db.fn.now());
-      t.index(['book_id', 'status']);
-      t.index(['member_id', 'status']);
-    });
-    console.log('Created table: reservations');
-  } else {
-    console.log('Table already exists: reservations');
-  }
-
   if (!(await db.schema.hasTable('fines'))) {
     await db.schema.createTable('fines', (t) => {
       t.increments('id');
