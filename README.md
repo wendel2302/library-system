@@ -4,7 +4,9 @@
 2.how to borrow a book, ____  sa interface naay nakabutang borrowing then i click nimo,then select a member, select a book,then due date tapos click confirm loan.
  
 3.how to return a book,  ______ adto lang ka sa borrowing a book then mark as returned.
- 
+
+4.how to pay a fine, ______ adto sa "Fines" then i-click ang "Mark as paid" sa unpaid fine, then confirm.
+
  # Library Borrowing System
 
 **ITPE 130 - Integrative Programming and Technologies 2 - Final Project**
@@ -16,7 +18,8 @@ A full-stack web application for a campus library. Librarians manage the book ca
 - **Books**: add, edit, delete, search (title/author/ISBN), filter by category and availability, paginate
 - **Members**: add, edit, delete, search, view a member's borrowing history
 - **Borrowing**: lend a book, change a due date, mark as returned, delete a record, filter by status (borrowed / overdue / returned)
-- **Business rules**: copies are tracked automatically, a member can hold at most 3 books, books with no free copies cannot be borrowed, overdue status is calculated from the due date
+- **Fines**: automatically created once when an overdue book is returned (`FINE_RATE_PER_DAY` per calendar day late), filter unpaid/paid, mark as paid
+- **Business rules**: copies are tracked automatically, a member can hold at most 3 books, books with no free copies cannot be borrowed, overdue status is calculated from the due date, a late return creates one fine (no double charge), and a borrow record with unpaid fines cannot be deleted (409)
 - **Dashboard**: titles, copies on the shelf, active loans, overdue loans, members, latest activity
 - Server-side validation (Zod) with field-level error messages shown in the forms
 - Loading, error and empty states; confirmation before every delete; responsive layout
@@ -36,16 +39,17 @@ A full-stack web application for a campus library. Librarians manage the book ca
 library-system/
 |-- server/            Express API
 |   `-- src/
-|       |-- routes/        books.ts, members.ts, borrows.ts, stats.ts
+|       |-- routes/        books.ts, members.ts, borrows.ts, fines.ts, stats.ts
 |       |-- middleware/    errorHandler.ts (centralized error handling)
-|       |-- scripts/       initDb.ts (creates tables), seed.ts (sample data)
+|       |-- utils/         helpers.ts, httpError.ts, fines.ts (auto-fine helper)
+|       |-- scripts/       initDb.ts (creates tables), addTables.ts, seed.ts (sample data)
 |       |-- schemas.ts     Zod validation rules
 |       |-- types.ts       TypeScript interfaces
 |       `-- config.ts      reads .env
 |-- client/            React app
 |   `-- src/
 |       |-- pages/         Dashboard, BookList, BookForm, MemberList, MemberForm,
-|       |                  MemberDetails, BorrowList, BorrowForm
+|       |                  MemberDetails, BorrowList, BorrowForm, FineList
 |       |-- components/    reusable UI with typed props
 |       |-- services/api.ts   the only file that calls fetch (configurable base URL)
 |       `-- hooks/         useFetch, useDebounce, useDeleteDialog
@@ -77,6 +81,7 @@ npm run dev                 # API on http://localhost:5000
 | `CORS_ORIGIN` | Allowed frontend origin | `http://localhost:5173` |
 | `DATABASE_URL` | `mysql://USER:PASSWORD@HOST:PORT/DATABASE` | `mysql://root:@localhost:3306/library_db` |
 | `MAX_ACTIVE_LOANS` | Books one member may hold at once | `3` |
+| `FINE_RATE_PER_DAY` | Fine per overdue calendar day (non-negative) | `5` |
 
 ### 2. Frontend
 

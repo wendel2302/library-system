@@ -5,6 +5,7 @@ const links = [
   { to: '/books', label: 'Books', end: false },
   { to: '/members', label: 'Members', end: false },
   { to: '/borrows', label: 'Borrowing', end: false },
+  { to: '/fines', label: 'Fines', end: false },
 ];
 
 export default function Layout() {

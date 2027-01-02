@@ -2,7 +2,7 @@
   "info": {
     "name": "Library Borrowing System API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Run the folders top to bottom (Books > Members > Borrow records > Cleanup). Each request has a status-code test."
+    "description": "Run the folders top to bottom (Books > Members > Borrow records > Fines > Cleanup > Other). Each request has a status-code test. The Fines folder needs one manual SQL update to make a loan overdue."
   },
   "variable": [
     {
@@ -19,6 +19,22 @@
     },
     {
       "key": "borrowId",
+      "value": ""
+    },
+    {
+      "key": "fineBookId",
+      "value": ""
+    },
+    {
+      "key": "fineMemberId",
+      "value": ""
+    },
+    {
+      "key": "fineBorrowId",
+      "value": ""
+    },
+    {
+      "key": "fineId",
       "value": ""
     }
   ],
@@ -1210,6 +1226,512 @@
               "path": [
                 "borrows",
                 "{{borrowId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Fines",
+      "description": "Automatic overdue fines and payment flow. IMPORTANT: the API only accepts today-or-later due dates, so after running \"Borrow a book (fine test)\" run this in MySQL to make it overdue: UPDATE borrow_records SET due_date = '2020-01-01' WHERE id = <fineBorrowId>; then continue with the next requests. This folder uses its own test book and member.",
+      "item": [
+        {
+          "name": "Create book for fine test (1 copy)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('fineBookId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/books",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman Fine Book\",\n  \"author\": \"Test Author\",\n  \"isbn\": \"777-6665554442\",\n  \"category\": \"Testing\",\n  \"total_copies\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Create member for fine test",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('fineMemberId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/members",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "members"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Fine Tester\",\n  \"email\": \"fine.tester@example.com\",\n  \"student_id\": \"2027-9002\",\n  \"phone\": \"09170000000\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Borrow a book (fine test)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('fineBorrowId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/borrows",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "borrows"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"book_id\": \"{{fineBookId}}\",\n  \"member_id\": \"{{fineMemberId}}\",\n  \"due_date\": \"2030-01-01\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Return overdue book (creates one fine)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('A fine was created', function () { pm.expect(pm.response.json().fine).to.not.be.null; });",
+                  "pm.collectionVariables.set('fineId', pm.response.json().fine.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/borrows/{{fineBorrowId}}/return",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "borrows",
+                "{{fineBorrowId}}",
+                "return"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Verify only one fine for this borrow",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('No double charge', function () { var id = Number(pm.collectionVariables.get('fineBorrowId')); var matches = pm.response.json().data.filter(function (f) { return f.borrow_record_id === id; }); pm.expect(matches.length).to.equal(1); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/fines?limit=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fines"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "100"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get all fines",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/fines",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fines"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Filter unpaid fines",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/fines?paid=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fines"
+              ],
+              "query": [
+                {
+                  "key": "paid",
+                  "value": "false"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Filter paid fines",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/fines?paid=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fines"
+              ],
+              "query": [
+                {
+                  "key": "paid",
+                  "value": "true"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Invalid paid filter - error",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/fines?paid=maybe",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fines"
+              ],
+              "query": [
+                {
+                  "key": "paid",
+                  "value": "maybe"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete borrow record with unpaid fine - error",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/borrows/{{fineBorrowId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "borrows",
+                "{{fineBorrowId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mark fine as paid",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/fines/{{fineId}}/pay",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fines",
+                "{{fineId}}",
+                "pay"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mark fine as paid again - error",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/fines/{{fineId}}/pay",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fines",
+                "{{fineId}}",
+                "pay"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Pay fine (not found) - error",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/fines/999999/pay",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fines",
+                "999999",
+                "pay"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete borrow record after paying fine",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/borrows/{{fineBorrowId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "borrows",
+                "{{fineBorrowId}}"
               ]
             }
           }

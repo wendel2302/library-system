@@ -4,6 +4,7 @@ import type {
   BorrowInput,
   BorrowRecord,
   BorrowStatus,
+  Fine,
   Member,
   MemberInput,
   Paginated,
@@ -94,6 +95,11 @@ export const borrowsApi = {
     request<BorrowRecord>(`/borrows/${id}`, { method: 'PUT', ...json({ due_date }) }),
   markReturned: (id: number) => request<BorrowRecord>(`/borrows/${id}/return`, { method: 'PATCH' }),
   remove: (id: number) => request<void>(`/borrows/${id}`, { method: 'DELETE' }),
+};
+
+export const finesApi = {
+  list: (params: Params & { paid?: 'true' | 'false' | '' }) => request<Paginated<Fine>>(`/fines${qs(params)}`),
+  pay: (id: number) => request<Fine>(`/fines/${id}/pay`, { method: 'PATCH' }),
 };
 
 export const statsApi = {

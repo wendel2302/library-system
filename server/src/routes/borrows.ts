@@ -3,7 +3,8 @@ import { Knex } from 'knex';
 import { config } from '../config';
 import { db } from '../db';
 import { borrowInput, borrowQuery, borrowUpdateInput, idParam } from '../schemas';
-import { Book, BorrowRecordRow, BorrowRecordView, Member } from '../types';
+import { Book, BorrowRecordRow, BorrowRecordView, BorrowReturnView, FineRow, Member } from '../types';
+import { createOverdueFineIfNeeded } from '../utils/fines';
 import { HttpError } from '../utils/httpError';
 import { asyncHandler, buildMeta, countRows, likePattern } from '../utils/helpers';
 
@@ -137,16 +138,25 @@ router.patch(
   asyncHandler(async (req, res) => {
     const { id } = idParam.parse(req.params);
 
-    await db.transaction(async (trx) => {
+    const createdFineId = await db.transaction(async (trx) => {
       const record = await trx<BorrowRecordRow>('borrow_records').where({ id }).forUpdate().first();
       if (!record) throw new HttpError(404, 'Borrow record not found');
       if (record.returned_at) throw new HttpError(409, 'This book was already returned');
 
       await trx<BorrowRecordRow>('borrow_records').where({ id }).update({ returned_at: trx.fn.now() as unknown as string });
       await trx<Book>('books').where({ id: record.book_id }).increment('available_copies', 1);
+      // If the book was late, create one fine in the same transaction.
+      return createOverdueFineIfNeeded(trx, record);
     });
 
-    res.json(await findView(id));
+    const recordView = await findView(id);
+    if (!recordView) throw new HttpError(404, 'Borrow record not found');
+    const fine = createdFineId ? await db<FineRow>('fines').where({ id: createdFineId }).first() : undefined;
+    const body: BorrowReturnView = {
+      ...recordView,
+      fine: fine ? { id: fine.id, amount: Number(fine.amount), paid: fine.paid_at !== null } : null,
+    };
+    res.json(body);
   }),
 );
 
@@ -158,6 +168,12 @@ router.delete(
     await db.transaction(async (trx) => {
       const record = await trx<BorrowRecordRow>('borrow_records').where({ id }).forUpdate().first();
       if (!record) throw new HttpError(404, 'Borrow record not found');
+
+      // Do not let ON DELETE CASCADE silently erase unpaid fines.
+      const unpaidFines = await countRows(trx('fines').where({ borrow_record_id: id }).whereNull('paid_at'));
+      if (unpaidFines > 0) {
+        throw new HttpError(409, 'This borrow record has unpaid fines and cannot be deleted');
+      }
 
       // Deleting an active loan gives the copy back to the shelf.
       if (!record.returned_at) {

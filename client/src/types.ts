@@ -54,6 +54,21 @@ export interface BorrowInput {
   due_date: string;
 }
 
+export interface Fine {
+  id: number;
+  borrow_record_id: number;
+  amount: number;
+  reason: string | null;
+  paid_at: string | null;
+  paid: boolean;
+  created_at: string;
+  due_date: string;
+  returned_at: string | null;
+  book_title: string;
+  member_name: string;
+  member_student_id: string;
+}
+
 export interface PaginationMeta {
   page: number;
   limit: number;

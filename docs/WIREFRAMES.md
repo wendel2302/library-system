@@ -123,7 +123,21 @@ Simple page wireframes for the Library Borrowing System (desktop layout; mobile 
 +--------------------------------------------------------------+
 ```
 
-## 9. Confirmation / Validation States
+## 9. Fines List (`/fines`)
+
+```text
++--------------------------------------------------------------+
+| Fines                                                        |
+| [All] [Unpaid] [Paid]                                        |
+| ------------------------------------------------------------ |
+| Book   Member   Due     Reason       Amount  Status  Actions |
+| ...    ...      2026-.. Overdue 3d   ₱15.00  Unpaid  [Pay]   |
+| < Prev  Page 1 of 1  Next >                                  |
+| (Mark as paid opens a confirmation dialog)                   |
++--------------------------------------------------------------+
+```
+
+## 10. Confirmation / Validation States
 
 ```text
 Delete confirmation modal:

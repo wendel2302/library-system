@@ -43,6 +43,36 @@ export interface BorrowRecordView extends BorrowRecordRow {
   status: BorrowStatus;
 }
 
+export interface FineRow {
+  id: number;
+  borrow_record_id: number;
+  amount: number | string; // MySQL DECIMAL comes back as a string
+  reason: string | null;
+  paid_at: string | null;
+  created_at: string;
+}
+
+/** `paid` is derived from `paid_at` — the table has no boolean paid column. */
+export interface FineView extends Omit<FineRow, 'amount'> {
+  amount: number;
+  paid: boolean;
+  due_date: string;
+  returned_at: string | null;
+  book_title: string;
+  member_name: string;
+  member_student_id: string;
+}
+
+export interface FineSummary {
+  id: number;
+  amount: number;
+  paid: boolean;
+}
+
+export interface BorrowReturnView extends BorrowRecordView {
+  fine: FineSummary | null;
+}
+
 export interface PaginationMeta {
   page: number;
   limit: number;

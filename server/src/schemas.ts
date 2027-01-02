@@ -81,6 +81,12 @@ export const borrowQuery = z.object({
   search: z.string().trim().optional(),
 });
 
+// ---------- Fines ----------
+export const fineQuery = z.object({
+  ...pagination,
+  paid: z.enum(['true', 'false']).optional(),
+});
+
 export type BookInput = z.infer<typeof bookInput>;
 export type MemberInput = z.infer<typeof memberInput>;
 export type BorrowInput = z.infer<typeof borrowInput>;

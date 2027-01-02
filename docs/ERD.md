@@ -67,9 +67,9 @@ erDiagram
 | `books` | `borrow_records` | one-to-many | One book appears in many borrow records. FK `book_id`, `ON DELETE RESTRICT`. |
 | `members` | `reservations` | one-to-many | One member can place many book reservations. FK `member_id`, `ON DELETE RESTRICT`. |
 | `books` | `reservations` | one-to-many | One book can be reserved many times. FK `book_id`, `ON DELETE RESTRICT`. |
-| `borrow_records` | `fines` | one-to-many | One borrow record can incur many fines. FK `borrow_record_id`, `ON DELETE CASCADE`. |
+| `borrow_records` | `fines` | one-to-many | One borrow record can incur a fine. FK `borrow_record_id`, `ON DELETE CASCADE` (blocked with 409 if any fine is unpaid). |
 
-`borrow_records` is also the junction table that links the many-to-many relationship between books and members. `reservations` and `fines` are additional tables in the schema ready for future reservation and overdue-fine features.
+`borrow_records` is also the junction table that links the many-to-many relationship between books and members. `reservations` is an additional table in the schema for future reservation features. `fines` is used for automatic overdue fines.
 
 ## Business rules enforced by the API
 
@@ -78,3 +78,6 @@ erDiagram
 - A book with no available copies cannot be borrowed.
 - Books and members that have borrow records cannot be deleted (409).
 - **Status is derived, not stored:** `returned` if `returned_at` is set, `overdue` if `due_date` is before today, otherwise `borrowed`.
+- Returning an overdue book creates **one** fine in the same transaction: `overdue calendar days × FINE_RATE_PER_DAY` (`.env`, default `5`, minimum 1 day). Re-returning or retrying never charges twice.
+- A fine is `paid` only when `paid_at` is set (`PATCH /fines/:id/pay`, 409 if already paid).
+- A borrow record with **unpaid** fines cannot be deleted (409), so cascade delete cannot silently erase unpaid fines; paid fines do not block deletion.

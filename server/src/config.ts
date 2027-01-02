@@ -29,9 +29,20 @@ export function parseDatabaseUrl(url: string): DbConfig {
   };
 }
 
+function numberEnv(key: string, fallback: number, min = 0): number {
+  const raw = process.env[key];
+  if (raw === undefined || raw === '') return fallback;
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value < min) {
+    throw new Error(`${key} must be a number of at least ${min}`);
+  }
+  return value;
+}
+
 export const config = {
   port: Number(process.env.PORT ?? 5000),
   corsOrigin: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
   maxActiveLoans: Number(process.env.MAX_ACTIVE_LOANS ?? 3),
+  fineRatePerDay: numberEnv('FINE_RATE_PER_DAY', 5),
   db: parseDatabaseUrl(requireEnv('DATABASE_URL')),
 };

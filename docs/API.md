@@ -11,7 +11,7 @@ Base URL: `http://localhost:5000/api` · All bodies are JSON.
 | 204 | Deleted (no body) |
 | 400 | Validation failed (see error format) |
 | 404 | Record or route not found |
-| 409 | Conflict (duplicate ISBN/email/student ID, no copies left, loan limit, already returned, record is in use) |
+| 409 | Conflict (duplicate ISBN/email/student ID, no copies left, loan limit, already returned, record in use, fine already paid or still unpaid) |
 | 500 | Unexpected server error |
 
 **Validation error format (400)**
@@ -122,8 +122,8 @@ Notes: on PUT, `total_copies` cannot be lower than the number of copies currentl
 | GET | `/borrows/:id` | One record |
 | POST | `/borrows` | Borrow a book (copies −1) |
 | PUT | `/borrows/:id` | Change the due date of an active loan |
-| PATCH | `/borrows/:id/return` | Mark as returned (copies +1) |
-| DELETE | `/borrows/:id` | Delete a record (gives the copy back if still active) |
+| PATCH | `/borrows/:id/return` | Mark as returned (copies +1); creates one fine automatically if overdue |
+| DELETE | `/borrows/:id` | Delete a record (gives the copy back if still active; 409 if it has unpaid fines) |
 
 **POST body**
 
@@ -156,6 +156,42 @@ Notes: on PUT, `total_copies` cannot be lower than the number of copies currentl
 ```
 
 Error cases for `POST /borrows`: `404` book/member not found · `409` no copies available · `409` member reached the loan limit · `400` due date in the past.
+`PATCH /borrows/:id/return` also returns `"fine": { "id", "amount", "paid" }` when a late return creates a fine, or `"fine": null` when the book was returned on time.
+`DELETE /borrows/:id` returns `409` if the record has unpaid fines (paid fines do not block deletion).
+
+---
+
+## Fines
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/fines` | List fines. Query: `paid` (`true`/`false`), `page`, `limit` |
+| PATCH | `/fines/:id/pay` | Mark an unpaid fine as paid |
+
+Fines are created automatically when an overdue borrow record is returned. `paid` is derived from `paid_at` (null = unpaid).
+
+**Auto-fine rule:** `amount = overdue calendar days × FINE_RATE_PER_DAY` (in `.env`, default `5`, rounded to 2 decimals). Overdue days = `DATEDIFF(CURDATE(), due_date)` equivalent, minimum 1. Only one fine is created per borrow record (no double charge on repeated attempts).
+
+**Sample response (GET /fines / PATCH /fines/:id/pay)**
+
+```json
+{
+  "id": 1,
+  "borrow_record_id": 3,
+  "amount": 15,
+  "reason": "Overdue by 3 days at 5 per day",
+  "paid_at": null,
+  "paid": false,
+  "created_at": "2026-12-21 09:00:00",
+  "due_date": "2026-12-18",
+  "returned_at": "2026-12-21 09:00:00",
+  "book_title": "Clean Code",
+  "member_name": "Maria Santos",
+  "member_student_id": "2023-0001"
+}
+```
+
+Error cases: `400` invalid `paid` filter or id · `404` fine not found · `409` fine is already paid.
 
 ---
 
