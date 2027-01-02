@@ -90,7 +90,7 @@ npm run dev                 # app on http://localhost:5173
 
 ### 3. Test the API
 
-Import `postman/Library-API.postman_collection.json` into Postman (or Thunder Client) and run the collection. It includes requests for the CRUD flows and error cases (400, 404, 409) with status-code tests.
+Import `docs/Library-API.postman_collection.json` into Postman (or Thunder Client) and run the collection. It includes requests for the CRUD flows and error cases (400, 404, 409) with status-code tests.
 
 ## Documentation
 
