@@ -28,7 +28,7 @@ A full-stack web application for a campus library. Librarians manage the book ca
 | Backend | Node.js, Express 4, TypeScript, Zod (validation) |
 | Database | MySQL (or MariaDB) with the Knex query builder |
 | Frontend | React 18, TypeScript (TSX), React Router 6, Vite |
-| Testing | Postman collection (`postman/`) |
+| Testing | Postman collection (`docs/`) |
 
 ## Project structure
 
@@ -49,8 +49,7 @@ library-system/
 |       |-- components/    reusable UI with typed props
 |       |-- services/api.ts   the only file that calls fetch (configurable base URL)
 |       `-- hooks/         useFetch, useDebounce, useDeleteDialog
-|-- docs/              API.md, ERD.md, WIREFRAMES.md
-`-- postman/           Library-API.postman_collection.json
+`-- docs/              API.md, ERD.md, WIREFRAMES.md, Postman collection
 ```
 
 ## Setup
